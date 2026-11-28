@@ -116,10 +116,12 @@ Usuarios semilla sugeridos:
 
 - La app ya tiene Retrofit, OkHttp y Gson configurados.
 - En `App/app/build.gradle.kts` existen dos URLs:
-  - `API_MEDICIONES_BASE_URL` -> `http://<API_HOST>:8081/`
-  - `API_OPERACIONES_BASE_URL` -> `http://<API_HOST>:8082/`
-- El host se cambia en `App/local.properties` con `API_HOST`:
-  `10.0.2.2` para emulador o la IP LAN para celular físico.
+  - `API_MEDICIONES_BASE_URL` -> `http://<API_HOST>:<API_MED_PORT>/` (6767 por defecto)
+  - `API_OPERACIONES_BASE_URL` -> `http://<API_HOST>:<API_OPS_PORT>/` (8082 por defecto)
+- El host y los puertos se cambian en `App/local.properties`:
+  - `API_HOST=10.0.2.2` para emulador o la IP LAN para celular físico.
+  - `API_MED_PORT=6767`
+  - `API_OPS_PORT=8082`
 - `RetrofitClient` (`data/remote/RetrofitClient.kt`) ya expone
   `medicionesApi`. Para operaciones, agrega `operacionesApi` con
   `BuildConfig.API_OPERACIONES_BASE_URL`.

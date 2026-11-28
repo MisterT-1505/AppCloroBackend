@@ -1,5 +1,7 @@
 server:
-  port: 6767
+  # 6767 por defecto; se puede cambiar sin tocar el archivo con la variable
+  # de entorno SERVER_PORT (por ejemplo, en la configuracion de IntelliJ).
+  port: ${SERVER_PORT:6767}
 
 spring:
   application:

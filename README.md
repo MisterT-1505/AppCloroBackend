@@ -19,7 +19,7 @@ Microservicios Spring Boot para la aplicación móvil de monitoreo de cloro en g
 
 ```
 Backend/
-├── ms-mediciones/   -> puerto 8081 (Benjamin)
+├── ms-mediciones/   -> puerto 6767 (Benjamin)
 │   ├── granjas
 │   ├── puntos de medición
 │   └── mediciones de cloro
@@ -39,6 +39,35 @@ tablas con el otro.
 - Maven Wrapper incluido (`mvnw` / `mvnw.cmd`)
 - No se necesita instalar Maven ni MySQL.
 
+## Abrir en IntelliJ IDEA
+
+El `pom.xml` de la raíz (`Backend/pom.xml`) es un **agregador Maven**: no tiene
+código, solo sirve para que el IDE importe los módulos y sus dependencias.
+
+1. `File > Open` y seleccionar `Backend/pom.xml` → **Open as Project**.
+   Si el proyecto ya está abierto: clic derecho en `pom.xml` →
+   **Add as Maven Project**.
+2. `Settings > Build, Execution, Deployment > Build Tools > Maven`:
+   - Maven home: **Use Maven wrapper** (o el Maven incluido en el IDE).
+   - JDK for importer: **21**.
+3. `File > Project Structure > Project`: SDK **21** y language level **21**.
+4. En la ventana **Maven**, pulsar **Reload All Maven Projects**.
+5. Esperar a que termine "Resolving dependencies" y ejecutar
+   `MsMedicionesApplication`.
+
+Si el wrapper falla, revisar
+`ms-mediciones/.mvn/wrapper/maven-wrapper.properties` (Maven 3.9.9) y borrar
+`C:\Users\<usuario>\.m2\wrapper\dists\` si quedó una descarga corrupta.
+
+## Puerto
+
+`application.yml` usa `server.port: ${SERVER_PORT:6767}`. El valor por defecto
+es **6767**; para usar otro puerto sin editar el archivo, define la variable
+`SERVER_PORT` en la configuración de ejecución de IntelliJ.
+
+La app lee el puerto desde `App/local.properties` (`API_MED_PORT`), así que si
+cambias el puerto del backend también debes cambiarlo ahí.
+
 ## Ejecutar ms-mediciones
 
 ```bash
@@ -56,16 +85,16 @@ cd ms-mediciones
 Probar:
 
 ```text
-http://localhost:8081/api/health
-http://localhost:8081/api/granjas
-http://localhost:8081/api/puntos
-http://localhost:8081/api/mediciones
+http://localhost:6767/api/health
+http://localhost:6767/api/granjas
+http://localhost:6767/api/puntos
+http://localhost:6767/api/mediciones
 ```
 
 Consola H2:
 
 ```text
-http://localhost:8081/h2-console
+http://localhost:6767/h2-console
 JDBC URL: jdbc:h2:file:./data/mediciones
 Usuario: sa
 Contraseña: (vacía)
