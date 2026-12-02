@@ -12,8 +12,8 @@ Microservicios Spring Boot para la aplicación móvil de monitoreo de cloro en g
 | Módulo | Estado |
 |---|---|
 | `ms-mediciones` | Terminado y probado (10 pruebas automáticas) |
-| `ms-operaciones` | Pendiente, lo desarrolla Javier (ver `ms-operaciones/README.md`) |
-| App Android | Conectada a `ms-mediciones` y a Open-Meteo; login/alertas aún con datos locales hasta que Javier entregue `ms-operaciones` |
+| `ms-operaciones` | Terminado y probado (14 pruebas automáticas) |
+| App Android | Conectada a ambos microservicios y a Open-Meteo; Room queda como caché local |
 
 ## Estructura
 
@@ -53,7 +53,7 @@ código, solo sirve para que el IDE importe los módulos y sus dependencias.
 3. `File > Project Structure > Project`: SDK **21** y language level **21**.
 4. En la ventana **Maven**, pulsar **Reload All Maven Projects**.
 5. Esperar a que termine "Resolving dependencies" y ejecutar
-   `MsMedicionesApplication`.
+   `MsMedicionesApplication` (6767) y/o `MsOperacionesApplication` (8082).
 
 Si el wrapper falla, revisar
 `ms-mediciones/.mvn/wrapper/maven-wrapper.properties` (Maven 3.9.9) y borrar
@@ -64,6 +64,9 @@ Si el wrapper falla, revisar
 `application.yml` usa `server.port: ${SERVER_PORT:6767}`. El valor por defecto
 es **6767**; para usar otro puerto sin editar el archivo, define la variable
 `SERVER_PORT` en la configuración de ejecución de IntelliJ.
+
+`ms-operaciones` usa el mismo esquema: `server.port: ${SERVER_PORT:8082}`,
+con **8082** por defecto.
 
 La app lee el puerto desde `App/local.properties` (`API_MED_PORT`), así que si
 cambias el puerto del backend también debes cambiarlo ahí.
@@ -116,7 +119,56 @@ Incluye:
 
 ## Ejecutar ms-operaciones
 
-Pendiente: lo desarrolla Javier. Ver `ms-operaciones/README.md`.
+```powershell
+cd ms-operaciones
+.\mvnw.cmd spring-boot:run
+```
+
+Probar:
+
+```text
+http://localhost:8082/api/health
+http://localhost:8082/api/usuarios
+http://localhost:8082/api/alertas
+http://localhost:8082/api/acciones
+```
+
+Consola H2:
+
+```text
+http://localhost:8082/h2-console
+JDBC URL: jdbc:h2:file:./data/operaciones
+Usuario: sa
+Contraseña: (vacía)
+```
+
+Credenciales semilla (contraseña `123456`):
+
+| Rol | Correo |
+|---|---|
+| OPERARIO | `operario@appcloro.cl` |
+| SUPERVISOR | `supervisor@appcloro.cl` |
+| OPERARIO | `javier@appcloro.cl` |
+| JEFATURA | `jefatura@appcloro.cl` |
+
+El detalle de endpoints, ejemplos y notas está en
+[`ms-operaciones/README.md`](ms-operaciones/README.md).
+
+## Pruebas de ms-operaciones
+
+```powershell
+cd ms-operaciones
+.\mvnw.cmd test
+```
+
+Incluye 14 pruebas con JUnit 5 + MockMvc:
+
+- `AuthControllerTest`: login correcto, credenciales inválidas y validación.
+- `AlertaControllerTest`: listar, filtrar, crear, resolver y 404.
+- `AccionCorrectivaControllerTest`: crear, listar, actualizar, validar y eliminar.
+- `HealthControllerTest`: health 200 y ruta inexistente 404.
+
+Las pruebas usan H2 en memoria y no modifican `data/`.
 
 ## Endpoints de ms-mediciones
 
@@ -186,15 +238,19 @@ La respuesta incluye el `id`, el `estado` calculado y la fecha en ISO-8601:
 
 Total: 12 puntos de medición, cada uno con su primera medición.
 
+`ms-operaciones` agrega 4 usuarios (operario, supervisor, dos operarios) y
+3 alertas de ejemplo asociadas a puntos de Melipilla y Paine.
+
 ## Base de datos
 
-H2 en archivo:
+H2 en archivo, una base por microservicio:
 
 - `ms-mediciones/data/mediciones.mv.db`
+- `ms-operaciones/data/operaciones.mv.db`
 
-La carpeta `data/` está en `.gitignore`; se crea sola al iniciar el
+Las carpetas `data/` están en `.gitignore`; se crean solas al iniciar cada
 microservicio. Si se necesita reiniciar los datos, detener el servicio y
-borrar esa carpeta.
+borrar la carpeta `data/` correspondiente.
 
 ## Notas
 

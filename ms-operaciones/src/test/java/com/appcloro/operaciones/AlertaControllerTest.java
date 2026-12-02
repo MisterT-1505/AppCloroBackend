@@ -26,11 +26,11 @@ class AlertaControllerTest {
     @Test
     void listarAlertasFiltradasPorGranjaYResueltaDebeRetornar200() throws Exception {
         mockMvc.perform(get("/api/alertas")
-                        .param("granja", "G1")
+                        .param("granja", "Granja Melipilla")
                         .param("resuelta", "false"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(2))
-                .andExpect(jsonPath("$[0].granja").value("G1"))
+                .andExpect(jsonPath("$[0].granja").value("Granja Melipilla"))
                 .andExpect(jsonPath("$[0].resuelta").value(false));
     }
 
@@ -46,8 +46,8 @@ class AlertaControllerTest {
         String body = """
                 {
                   "puntoId": "G1-P2",
-                  "granja": "G1",
-                  "galpon": "Galpon 2",
+                  "granja": "Granja Melipilla",
+                  "galpon": "Galpón 2",
                   "nivelPpm": 1.50,
                   "tipoDesviacion": "Bajo",
                   "nivelGravedad": "Critico"
@@ -68,8 +68,8 @@ class AlertaControllerTest {
         String body = """
                 {
                   "puntoId": "G1-P2",
-                  "granja": "G1",
-                  "galpon": "Galpon 2",
+                  "granja": "Granja Melipilla",
+                  "galpon": "Galpón 2",
                   "nivelPpm": -1.0,
                   "tipoDesviacion": "Bajo",
                   "nivelGravedad": "Critico"

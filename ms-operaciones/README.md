@@ -1,90 +1,98 @@
-# ms-operaciones (Javier)
+# ms-operaciones
 
-Microservicio de usuarios, alertas y acciones correctivas. Puerto **8082**.
+Microservicio de usuarios, alertas y acciones correctivas del proyecto
+App Cloro. Puerto por defecto **8082** (configurable con `SERVER_PORT`).
 
-> Este microservicio está reservado para Javier. Benjamin ya dejó el contrato
-> de API y la estructura del repositorio para que puedas crearlo sin depender
-> de la app.
+Estado: implementado y probado con **14 pruebas automáticas**
+(JUnit 5 + MockMvc).
 
-## 1. Crear el proyecto
+## Funcionalidades
 
-Desde `Backend/`:
+- Login simple con correo y contraseña (sin JWT).
+- Usuarios semilla con roles `OPERARIO`, `SUPERVISOR` y `JEFATURA`.
+- Alertas: listar, filtrar por granja/estado, crear, obtener y resolver.
+- Acciones correctivas: crear, listar, actualizar, eliminar y validar
+  por supervisor.
+- Validaciones de entrada, errores JSON uniformes y CORS para pruebas
+  locales.
+- Base de datos H2 en archivo, independiente de `ms-mediciones`.
+
+## Requisitos
+
+- JDK 21
+- Maven Wrapper incluido (`mvnw` / `mvnw.cmd`)
+
+## Ejecutar
+
+```powershell
+cd Backend/ms-operaciones
+.\mvnw.cmd spring-boot:run
+```
+
+En Linux/macOS:
 
 ```bash
-mvn archetype:generate ...
+cd Backend/ms-operaciones
+./mvnw spring-boot:run
 ```
 
-Más simple: generar en <https://start.spring.io> con:
+Probar:
 
-- Project: Maven
-- Language: Java
-- Spring Boot: 3.5.x
-- Java: 21
-- Group: `com.appcloro`
-- Artifact: `ms-operaciones`
-- Package: `com.appcloro.operaciones`
-- Dependencies: Spring Web, Spring Data JPA, Validation, H2
-
-Descomprimir el zip en `Backend/ms-operaciones` y reemplazar el
-`application.properties` por un `application.yml` con:
-
-```yaml
-server:
-  port: 8082
-
-spring:
-  application:
-    name: ms-operaciones
-  datasource:
-    url: jdbc:h2:file:./data/operaciones;AUTO_SERVER=TRUE
-    driver-class-name: org.h2.Driver
-    username: sa
-    password: ""
-  jpa:
-    hibernate:
-      ddl-auto: update
-    open-in-view: false
-  h2:
-    console:
-      enabled: true
-      path: /h2-console
+```text
+http://localhost:8082/api/health
+http://localhost:8082/api/usuarios
+http://localhost:8082/api/alertas
+http://localhost:8082/api/acciones
 ```
 
-## 2. Entidades
+Consola H2:
 
-- `Usuario`: id, nombre, correo, contrasenaHash, rol, granjaAsignada.
-- `Alerta`: id, puntoId, granja, galpon, nivelPpm, tipoDesviacion,
-  nivelGravedad, fechaHora, resuelta.
-- `AccionCorrectiva`: id, alertaId, puntoId, descripcion, responsable,
-  fechaHora, nuevoNivelPpm, imagenUri, validadaPorSupervisor.
+```text
+http://localhost:8082/h2-console
+JDBC URL: jdbc:h2:file:./data/operaciones
+Usuario: sa
+Contraseña: (vacía)
+```
 
-Roles: `OPERARIO`, `SUPERVISOR`, `JEFATURA`.
+## Usuarios semilla
 
-## 3. Endpoints
+| Rol | Correo | Contraseña | Granja asignada |
+|---|---|---|---|
+| OPERARIO | `operario@appcloro.cl` | `123456` | Granja Melipilla |
+| SUPERVISOR | `supervisor@appcloro.cl` | `123456` | Granja Melipilla |
+| OPERARIO | `javier@appcloro.cl` | `123456` | Granja Paine |
+| JEFATURA | `jefatura@appcloro.cl` | `123456` | Todas las granjas |
+
+Las contraseñas se guardan como hash SHA-256 (suficiente para la demo;
+en producción se recomienda BCrypt + JWT + HTTPS).
+
+## Endpoints
 
 | Método | Ruta | Descripción |
 |---|---|---|
+| GET | `/api/health` | Estado del servicio |
 | POST | `/api/auth/login` | Login con correo y contraseña |
 | GET | `/api/usuarios` | Lista de usuarios (sin contraseña) |
-| GET | `/api/alertas?granja=G1&resuelta=false` | Lista de alertas |
+| GET | `/api/alertas?granja=Granja%20Melipilla&resuelta=false` | Lista de alertas |
 | GET | `/api/alertas/{id}` | Una alerta |
 | POST | `/api/alertas` | Crear alerta |
-| PATCH | `/api/alertas/{id}/resolver` | Marcar alerta resuelta |
-| GET | `/api/acciones?puntoId=G1-P1` | Lista de acciones |
+| PATCH | `/api/alertas/{id}/resolver` | Marcar alerta como resuelta |
+| GET | `/api/acciones?puntoId=G1-P1&alertaId=ALT-1` | Lista de acciones |
 | GET | `/api/acciones/{id}` | Una acción |
 | POST | `/api/acciones` | Crear acción correctiva |
 | PUT | `/api/acciones/{id}` | Actualizar acción |
 | DELETE | `/api/acciones/{id}` | Eliminar acción |
 | PATCH | `/api/acciones/{id}/validar` | Validar por supervisor |
-| GET | `/api/health` | Estado del servicio |
+
+Los filtros `granja`, `resuelta`, `puntoId` y `alertaId` son opcionales.
 
 ### Login
 
 ```json
 POST /api/auth/login
 {
-  "correo": "operario@empresa.cl",
-  "contrasena": "1234"
+  "correo": "operario@appcloro.cl",
+  "contrasena": "123456"
 }
 ```
 
@@ -92,76 +100,91 @@ Respuesta:
 
 ```json
 {
-  "id": "U1",
-  "nombre": "Juan Pérez",
-  "correo": "operario@empresa.cl",
+  "id": "USR-1",
+  "nombre": "Carlos Operario",
+  "correo": "operario@appcloro.cl",
   "rol": "OPERARIO",
   "granjaAsignada": "Granja Melipilla"
 }
 ```
 
-Usuarios semilla sugeridos:
+Credenciales incorrectas devuelven **401**; datos inválidos devuelven
+**400**; recursos inexistentes devuelven **404**.
 
-| Correo | Contraseña | Rol | Granja |
-|---|---|---|---|
-| operario@empresa.cl | 1234 | OPERARIO | Granja Melipilla |
-| supervisor@empresa.cl | 1234 | SUPERVISOR | Granja Melipilla |
-| jefatura@empresa.cl | 1234 | JEFATURA | Todas las granjas |
+### Crear alerta
 
-> Para la demo se puede usar BCrypt (`spring-security-crypto`) para no guardar
-> contraseñas en texto plano. Si se usa texto plano, dejarlo documentado en el
-> README y no reutilizar esas claves fuera del proyecto.
-
-## 4. Handoff de Benjamin (lo que ya está listo en la app)
-
-- La app ya tiene Retrofit, OkHttp y Gson configurados.
-- En `App/app/build.gradle.kts` existen dos URLs:
-  - `API_MEDICIONES_BASE_URL` -> `http://<API_HOST>:<API_MED_PORT>/` (6767 por defecto)
-  - `API_OPERACIONES_BASE_URL` -> `http://<API_HOST>:<API_OPS_PORT>/` (8082 por defecto)
-- El host y los puertos se cambian en `App/local.properties`:
-  - `API_HOST=10.0.2.2` para emulador o la IP LAN para celular físico.
-  - `API_MED_PORT=6767`
-  - `API_OPS_PORT=8082`
-- `RetrofitClient` (`data/remote/RetrofitClient.kt`) ya expone
-  `medicionesApi`. Para operaciones, agrega `operacionesApi` con
-  `BuildConfig.API_OPERACIONES_BASE_URL`.
-- El login actual está en
-  `ui/viewmodel/AuthViewModel.kt` con usuarios de ejemplo. Javier debe
-  reemplazar `usuariosFicticios` por una llamada a `POST /api/auth/login`
-  y mantener el guardado de sesión con `PreferenciasRepository`.
-- La app espera que el login devuelva exactamente:
-  `{ id, nombre, correo, rol, granjaAsignada }`, con `rol` en
-  `OPERARIO`, `SUPERVISOR` o `JEFATURA`.
-- Alertas y acciones correctivas hoy se guardan en Room. Javier debe
-  reemplazar `AlertasViewModel` y `RegistroAccionViewModel` para usar la
-  API, dejando Room como caché.
-
-## 5. Tareas de Javier
-
-- [ ] Crear el proyecto Spring Boot.
-- [ ] Entidades + repositorios.
-- [ ] Login y usuarios semilla.
-- [ ] CRUD de alertas y acciones.
-- [ ] Resolver alerta y validar acción.
-- [ ] Validaciones y manejo de errores.
-- [ ] CORS para pruebas locales.
-- [ ] Pruebas con JUnit 5 + MockMvc.
-- [ ] Integrar Login, Alertas y Registro de Acción en la app.
-- [ ] Pruebas de ViewModels/Repositorios de la app (MockK + coroutines-test).
-- [ ] README y evidencias de Trello.
-
-## 6. Probar
-
-```bash
-cd ms-operaciones
-./mvnw spring-boot:run
+```json
+POST /api/alertas
+{
+  "puntoId": "G1-P4",
+  "granja": "Granja Melipilla",
+  "galpon": "Galpón 4",
+  "nivelPpm": 1.85,
+  "tipoDesviacion": "CLORO_INSUFICIENTE",
+  "nivelGravedad": "CRITICO",
+  "fechaHora": "2026-12-02 19:00"
+}
 ```
 
-```text
-http://localhost:8082/api/alertas
-http://localhost:8082/api/health
-http://localhost:8082/h2-console
-JDBC URL: jdbc:h2:file:./data/operaciones
-Usuario: sa
-Contraseña: (vacía)
+`tipoDesviacion`: `CLORO_INSUFICIENTE` o `CLORO_EXCESIVO`.
+`nivelGravedad`: `ADVERTENCIA` o `CRITICO`.
+Si `fechaHora` se omite, se usa la hora actual del servidor.
+
+### Crear acción correctiva
+
+```json
+POST /api/acciones
+{
+  "alertaId": "ALT-1",
+  "puntoId": "G1-P1",
+  "descripcion": "Se reajustó la dosificación de cloro",
+  "responsable": "Carlos Operario",
+  "nuevoNivelPpm": 3.6,
+  "fechaHora": "2026-12-02 19:05"
+}
 ```
+
+## Pruebas
+
+```powershell
+cd Backend/ms-operaciones
+.\mvnw.cmd test
+```
+
+- `AuthControllerTest`: login correcto, credenciales inválidas y validación.
+- `AlertaControllerTest`: listar, filtrar, crear, resolver y 404.
+- `AccionCorrectivaControllerTest`: crear, listar, actualizar, validar y eliminar.
+- `HealthControllerTest`: health 200 y ruta inexistente 404.
+
+Las pruebas usan H2 en memoria (`src/test/resources/application.yml`), por lo
+que no tocan la base de datos real.
+
+## Integración con la app Android
+
+- La app lee la URL desde `App/local.properties`:
+  `API_HOST`, `API_OPS_PORT=8082`.
+- En el emulador el host es `10.0.2.2`; en un celular físico, la IP LAN del PC.
+- La app crea una alerta cuando una medición queda fuera del rango normal
+  (3.00 a 5.00 ppm), tanto al registrar a mano como al sincronizar sensores.
+- Al registrar una acción correctiva se resuelve la alerta asociada.
+- El botón de validar acción solo se muestra a `SUPERVISOR` y `JEFATURA`.
+- Si `ms-operaciones` no está disponible, la app sigue funcionando con Room
+  como caché local.
+
+## Base de datos
+
+H2 en archivo:
+
+- `ms-operaciones/data/operaciones.mv.db`
+
+La carpeta `data/` está en `.gitignore`. Los usuarios y alertas semilla se
+crean solo si las tablas están vacías. Para reiniciar los datos, detener el
+servicio y borrar la carpeta `data/`.
+
+## Notas para la defensa
+
+- El microservicio no valida roles en el servidor: la restricción de las
+  acciones por rol está en la app. Es una simplificación consciente del
+  alcance de la evaluación.
+- `ms-operaciones` y `ms-mediciones` no comparten base de datos; se comunican
+  a través de la app.

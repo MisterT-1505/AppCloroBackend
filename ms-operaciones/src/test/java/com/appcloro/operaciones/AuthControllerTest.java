@@ -36,7 +36,7 @@ class AuthControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value("USR-1"))
                 .andExpect(jsonPath("$.rol").value("OPERARIO"))
-                .andExpect(jsonPath("$.granjaAsignada").value("G1"))
+                .andExpect(jsonPath("$.granjaAsignada").value("Granja Melipilla"))
                 .andExpect(jsonPath("$.contrasenaHash").doesNotExist());
     }
 
@@ -76,7 +76,7 @@ class AuthControllerTest {
     void listarUsuariosDebeRetornarListaSinContrasenas() throws Exception {
         mockMvc.perform(get("/api/usuarios"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(3))
+                .andExpect(jsonPath("$.length()").value(4))
                 .andExpect(jsonPath("$[0].contrasenaHash").doesNotExist());
     }
 }
