@@ -17,8 +17,6 @@
 
     <modules>
         <module>ms-mediciones</module>
-        <!-- Cuando Javier cree su proyecto, descomentar esta línea:
         <module>ms-operaciones</module>
-        -->
     </modules>
 </project>
