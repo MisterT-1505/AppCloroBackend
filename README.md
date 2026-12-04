@@ -196,6 +196,10 @@ Cobertura medida el 2026-12-04 con JaCoCo 0.8.16:
 igual que `AuthService` y `AccionCorrectivaController` en operaciones. Lo no
 cubierto corresponde a caminos de error y operaciones CRUD secundarias.
 
+![Reporte JaCoCo de ms-mediciones](docs/jacoco/ms-mediciones.jpg)
+
+![Reporte JaCoCo de ms-operaciones](docs/jacoco/ms-operaciones.jpg)
+
 ## Endpoints de ms-mediciones
 
 | Método | Ruta | Descripción |
