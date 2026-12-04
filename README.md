@@ -170,6 +170,32 @@ Incluye 14 pruebas con JUnit 5 + MockMvc:
 
 Las pruebas usan H2 en memoria y no modifican `data/`.
 
+## Cobertura de pruebas (JaCoCo)
+
+Ambos microservicios tienen `jacoco-maven-plugin` en su `pom.xml`. El reporte
+se genera automáticamente al correr `test` (o `verify`):
+
+```powershell
+cd ms-mediciones
+.\mvnw.cmd clean test
+start target\site\jacoco\index.html
+
+cd ..\ms-operaciones
+.\mvnw.cmd clean test
+start target\site\jacoco\index.html
+```
+
+Cobertura medida el 2026-12-04 con JaCoCo 0.8.16:
+
+| Servicio | Instrucciones | Ramas | Líneas | Pruebas |
+|---|---:|---:|---:|---:|
+| `ms-mediciones` | 69,4 % | 61,7 % | 66,8 % | 10 |
+| `ms-operaciones` | 79,4 % | 44,6 % | 81,9 % | 14 |
+
+`CloroCalculator` (regla de negocio del cloro) tiene **100 %** de líneas, al
+igual que `AuthService` y `AccionCorrectivaController` en operaciones. Lo no
+cubierto corresponde a caminos de error y operaciones CRUD secundarias.
+
 ## Endpoints de ms-mediciones
 
 | Método | Ruta | Descripción |
